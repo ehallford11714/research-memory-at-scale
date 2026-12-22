@@ -1,0 +1,5 @@
+How much information must survive before the next reasoning step is known? For an adaptive reader of independent binary facts, the minimum number of messages is the uniform mean of \(2^r\), where \(r\) counts facts reached across all branches on each input. An extra step splits each transcript into \(2^g\) possibilities when it exposes \(g\) fresh facts. We prove a stopping rule for memory growth and an accuracy bound for smaller budgets.
+\par
+On three quantized language models, the ideal reader predicted 28 of 63 binary message widths, against 27 for a capped leaf count. Redirecting 27 paths from six facts to two reduced all three measured widths from six bits to four. Ideal lookup needs only two. The measurements concern finite response tables with a shared decoder.
+\par
+For independent \(q\)-bit words under delayed radix lookup, the cost is \(q\min(P,b^d)\) bits. Lean 4 verifies the general law and thresholds through \(10^{13}\) words. At that scale a 16-bit weight payload occupies 20 decimal TB. Parameter count alone leaves response memory undetermined.

@@ -1,0 +1,72 @@
+\section{Do the models match the predicted width?}\label{sec:result}
+\input{finding}
+\begin{exhibit}{Exact forecasts and mean absolute error in bits. Each positive-depth setting receives equal weight.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+& &\multicolumn{2}{c}{Ideal reader}&\multicolumn{2}{c}{Capped leaves}&\multicolumn{2}{c}{Six bits}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Model & Cases & Hits & Error & Hits & Error & Hits & Error\\\midrule
+\tableinput tables/depth-compare.tex
+\bottomrule\end{tabular*}
+\note{A hit requires the predicted integer width to equal the measured width for the complete binary transcript. The capped-leaf forecast is \(\min(6,b^d)\). The final baseline keeps the entire source.}
+\end{exhibit}
+\fig{depth-models}{Distribution of required widths. Within each checkpoint and depth the seven settings contribute to each series. Larger marks indicate more settings at the same integer width. Probability reproduction uses a uniform tolerance of 0.05.}{fig:depthviews}
+\subsection{Comparisons that can separate the hypotheses}
+\input{contrast}
+
+\startpage
+\section{All measured widths and transcript counts}
+\begin{exhibit}{One source, seven transition rules and the shared first read.}
+\fontsize{9.1pt}{10.8pt}\selectfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrrrrr@{}}
+\toprule
+&&\multicolumn{2}{c}{Ideal}&\multicolumn{3}{c}{Granite 2B}&\multicolumn{3}{c}{Qwen3 4B}&\multicolumn{3}{c}{Qwen3 8B}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
+Rule, \(b\)&\(d\)&\(C\)&\(B\)&\(C\)&\(B\)&\(S\)&\(C\)&\(B\)&\(S\)&\(C\)&\(B\)&\(S\)\\\midrule
+\tableinput tables/depth-cells.tex
+\bottomrule
+\end{tabular*}
+\note{\(C\) counts distinct complete binary transcripts among the 64 source assignments. \(B\) gives the minimum bits for those digits. \(S\) gives the minimum bits for scores at tolerance 0.05. All entries are exact for the recorded tables. The shared root is excluded from the prediction metrics.}
+\end{exhibit}
+\subsection{The 27-path control}
+\input{folded}
+
+\startpage
+\section{Which distinctions survived?}\label{sec:counts}
+A width forecast can agree for the wrong reason. Even if the number of rows matches exactly, the rows may group different inputs together. We call a pair a split if the inputs share an ideal transcript and give different model transcripts. A merge reverses the condition. We compare all 2,016 unordered pairs of inputs in each setting.
+\begin{exhibit}{Agreement at successively stricter levels and a separate check of score fidelity.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Model & Count & Groups & Perfect & Last \% & Tree \% & Score & Test\\\midrule
+\tableinput tables/depth-acc.tex
+\bottomrule\end{tabular*}
+\note{Count requires equal alphabet sizes. Groups requires no splits or merges. Perfect requires every model response to be correct. Last and Tree are mean terminal and complete-tree accuracy in percent. Score counts ideal bit forecasts matching the measured probability width. Test counts settings satisfying both conditions in Corollary~\ref{cor:measure}. Each model has 21 settings.}
+\end{exhibit}
+\input{alignment}
+\subsection{How much can a wrong answer save?}
+Granite always answered one on the root read. Its binary output could be reproduced with zero bits and was correct on exactly half of the sources. The ideal root needed one bit. At the opposite extreme, Granite produced 63 distinct transcripts with fixed ternary addressing at depth three. That costs the same six bits as 64 ideal transcripts. None of the 64 inputs had a fully correct tree. Width alone therefore gives neither a measure of correctness nor a certificate that a reader recovered the intended information.
+\input{endpoints}
+
+\startpage
+\section{Batch sensitivity and independent checks}\label{sec:controls}
+\begin{exhibit}{Recorded inference and the 24 fresh reference evaluations per model.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Model & Params (B)&Reads&Positions&Flips&Max. gap\\\midrule
+\tableinput tables/depth-replay.tex
+\bottomrule\end{tabular*}
+\note{Parameter counts come from the loader. Reads count unique source and request-prefix pairs. Positions count evaluated token positions before replay. A flip is a changed greedy digit on fresh prefill of an identical frozen text. Gaps are absolute changes in the conditional probability of one.}
+\end{exhibit}
+\input{execution}
+\subsection{Granite diagnostic}
+For a post hoc check we held the first three digits fixed on AAAA. Solo processes one sequence in full. Chunk splits it at each request. In a second run the original prefix, its cached copy and an independently evaluated duplicate received identical suffixes together.
+\begin{exhibit}{Granite probability of one at the fourth A request under different execution layouts.}
+\fontsize{9.4pt}{11.1pt}\selectfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Source&Study&Fresh&Solo&Chunk&Original&Clone&Duplicate\\\midrule
+\tableinput tables/depth-control.tex
+\bottomrule\end{tabular*}
+\note{Study and Fresh are the original and replayed measurements. Original, Clone and Duplicate are the three slots of the follow-up run.}
+\end{exhibit}
+\input{sensitivity}

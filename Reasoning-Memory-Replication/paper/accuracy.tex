@@ -1,0 +1,29 @@
+\section{How accuracy constrains the memory estimate}\label{sec:accuracy}
+A model can use very few symbols by giving the wrong answer on many inputs. To interpret a small empirical width, consider the best whole-transcript accuracy that any reader could achieve at that width. Here a success means getting every public response right for a source. Inputs are counted uniformly.
+
+\begin{thm}[Correct inputs at a fixed budget]\label{thm:hit}
+Let the distinct target transcripts have class sizes \(n_1\ge n_2\ge\cdots\ge n_C>0\). With \(k\) bits the maximum possible number of correctly reproduced inputs is
+\[
+ H(k)=\sum_{i=1}^{\min(2^k,C)}n_i .
+\]
+For any measured reader with \(c\) different rows, the number of completely correct inputs is at most \(c\max_i n_i\).
+\end{thm}
+\begin{proof}
+A code can recover at most one target row correctly. The inputs on which the reader is right therefore belong to a union of at most \(2^k\) target classes. Conversely, assign a distinct code to each of any such collection of classes and decode to its target. Assign every remaining input an existing code. Choosing the largest classes maximizes the count. The last bound follows by summing at most \(c\) class sizes.
+\end{proof}
+
+\subsection{A usable threshold for equal classes}
+If every transcript fixes exactly \(r\) independent bits of an \(M\)-bit source, each class has \(2^{M-r}\) inputs. Consequently the optimum success fraction is \(\min(1,2^{k-r})\). Any model that gets more than half the \emph{entire trees} right needs at least \(r\) bits to reproduce its behavior. The strict inequality matters. With \(r\ge1\), sending \(r-1\) selected bits and guessing the last one succeeds on exactly half the inputs.
+
+\begin{exhibit}{Maximum completely correct inputs out of 64 under binary feedback.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+Width in bits & 0&1&2&3&4&5&6\\\midrule
+Depth two, 36 transcripts &4&8&16&32&44&60&64\\
+Depth three, 49 transcripts &4&6&10&18&31&47&64\\
+\bottomrule
+\end{tabular*}
+\note{The six-bit source and binary transition are those of Section~\ref{sec:growth}. An unrestricted reader selects the largest classes first. This is an analytical optimum, independent of the model runs.}
+\end{exhibit}
+
+At five bits the maximum falls from 60 to 47 correct trees while the exact width for perfect reproduction remains six. At depth two the target has eight classes of size four, four of size two and 24 singletons. Its largest 32 classes cover \(32+8+20=60\) inputs. This calculation is useful when the budget cannot expand. It quantifies the price of another step before observing any model.

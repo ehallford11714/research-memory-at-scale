@@ -1,0 +1,60 @@
+\input{preamble}
+\begin{document}
+\color{body}
+\noindent{\sffamily\bfseries\fontsize{9.1pt}{11pt}\selectfont\color{teal}RESEARCH ARTICLE\quad / \quad PREPRINT\hfill 22 DECEMBER 2026}\par\vspace{12pt}
+\phantomsection\pdfbookmark[0]{Reasoning Memory at Scale}{title}
+{\raggedright\fontsize{28pt}{32pt}\selectfont\bfseries\color{ink}Reasoning Memory at Scale\par}
+\vspace{5pt}
+{\raggedright\sffamily\fontsize{13.4pt}{16pt}\selectfont\color{slate}Depth, branching and storage through ten trillion parameters\par}
+\vspace{12pt}
+\noindent{\sffamily\large\bfseries kineteq.ai research}\par
+\vspace{10pt}\noindent{\color{teal}\rule{\linewidth}{1pt}}\par
+\section*{Abstract}
+\input{abstract}
+\par\vspace{6pt}
+\noindent{\color{teal}\rule{\linewidth}{.65pt}}\par
+\section*{The central distinction}
+If a ten-trillion-parameter model receives six new bits, a reader that already has the model can support every direct lookup by retaining the six bits. Transmitting the model's weights is a separate obligation.
+\begin{exhibit}{Which quantity is being minimized?}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}p{.27\linewidth}p{.375\linewidth}p{.26\linewidth}@{}}
+\toprule
+Quantity&Information to recover&Result\\\midrule
+Per-input message&Every permitted future response&Transcript count or graph coloring\\[4pt]
+Parameter payload&Any array of \(P\) independent \(q\)-bit words&\(Pq\) bits\\[4pt]
+Specified KV layout&Explicit keys and values at stored positions&Number of fields times precision\\
+\bottomrule
+\end{tabular*}
+\note{The first two are information bounds under stated recovery requirements. The third is a layout calculation. Device peaks additionally depend on the execution plan.}
+\end{exhibit}
+\par\noindent{\sffamily\small\color{slate}\textbf{Keywords}\quad Shade Theory, adaptive queries, fixed-length coding, reasoning depth, KV cache}
+\startpage
+\section{Introduction}\label{sec:intro}
+A service reads a document and discards it before a follow-up question arrives. Should its memory budget depend on the length of the document, the size of the model or the number of ways the conversation can unfold? Shade Theory starts by fixing which responses must remain accessible. If two documents force different answers to a future question, an encoder must retain enough information to distinguish them.
+
+We study a deterministic message sent once, before a public sequence of choices is known. At a fixed depth we count all distinct response patterns that must survive. We then derive a recurrence that predicts how this count changes with depth. This is a model of reasoning by successive reads. It addresses a particular part of inference, the information needed to preserve future answers. It excludes the cost of computing the answers, implementing the decoder and learning either one.
+
+\subsection{A general reference point}
+Let \(X\) be a nonempty finite input set and \(Q\) a menu of public questions. A reference score \(p(x,w)\in[0,1]\) is specified for every input \(x\) and question \(w\). The encoder \(c\) and reader \(h\) are fixed across inputs. At tolerance \(\tau\ge0\) they must satisfy
+\[
+ |p(x,w)-h(c(x),w)|\le\tau\quad\text{for all } x,w .
+\]
+Form a conflict graph \(G_\tau\) on \(X\) by joining two inputs whenever their scores differ by \emph{more} than \(2\tau\) on some common question. This construction is related to graph-based functional compression \cite{doshi}.
+\begin{prop}[Scalar response cost]\label{prop:scalar}
+The minimum number of symbols is the chromatic number \(\chi(G_\tau)\). The fixed-width minimum is \(\lceil\log_2\chi(G_\tau)\rceil\) bits.
+\end{prop}
+\begin{proof}
+Two inputs with the same code cannot be adjacent by the triangle inequality. Conversely, within a color class, all scores for any one question fit in an interval of width at most \(2\tau\). Decode that color and question to the midpoint of the extreme scores. Every error is at most \(\tau\). Encoding the colors at fixed width gives the bit cost.
+\end{proof}
+For binary outputs and \(\tau<1/2\), two different rows of answers always conflict. The number of colors is exactly the number of distinct rows. This observation lets us separate a mathematical prediction from a model measurement. We predict the row count for an ideal reader from its addressing rule, then count the rows actually produced by larger language models. For probability scores we solve the conflict graph directly.
+
+\startpage
+\input{depth}
+\startpage
+\input{results}
+\startpage
+\input{discussion}
+\startpage
+\input{verification}
+\startpage
+\input{references}
+\end{document}

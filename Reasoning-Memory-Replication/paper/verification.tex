@@ -1,0 +1,28 @@
+\section{Formal verification and reproducibility}
+\subsection{What the Lean kernel checks}
+The standalone development contains 181 named results, including auxiliary lemmas, across 14 Lean modules. The verification driver recompiles the source files with Lean 4.24.0 and mathlib revision \texttt{f897ebc}. It checks the inventory, reads every declaration's axiom report and rejects additional dependencies. The only foundational dependencies in the collection are \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The development has zero \texttt{sorry} or \texttt{admit} placeholders.
+
+\begin{exhibit}{Map from the mathematical statements to the Lean sources.}
+\begin{tabular}{@{}p{.215\linewidth}p{.085\linewidth}p{.61\linewidth}@{}}
+\toprule
+File & Count & Main statements\\\midrule
+\texttt{ShadeMemory}&6&\texttt{reader\_iff} gives midpoint decoding.\\[3pt]
+\texttt{Costs}&16&\texttt{symbols\_iff}, \texttt{bits\_iff} and \texttt{clique\_bits\_lower}.\\[3pt]
+\texttt{Index}&10&\texttt{binary\_cost}, \texttt{delayed\_index} and \texttt{repeated\_queries}.\\[3pt]
+\texttt{Depth}&17&\texttt{depth\_bits\_within}, \texttt{reached\_count} and \texttt{half\_unit}.\\[3pt]
+\texttt{Branch}&20&\texttt{same\_tree}, \texttt{label\_cost}, \texttt{clipped\_cost} and \texttt{gap\_boundary}.\\[3pt]
+\texttt{Trace}&3&\texttt{trace\_eq\_iff} identifies an adaptive transcript class.\\[3pt]
+\texttt{Adaptive}&7&\texttt{transcript\_count} counts these classes.\\[3pt]
+\texttt{Frontier}&11&\texttt{fits\_iff}, \texttt{minimum} and \texttt{scalar\_bits}.\\[3pt]
+\texttt{Growth}&21&\texttt{extensions}, \texttt{rows\_succ}, \texttt{need\_bounds}, \texttt{rows\_permanent} and \texttt{saturation\_deadline}.\\[3pt]
+\texttt{Band}&24&\texttt{fits\_bytes}, \texttt{saturated\_iff}, \texttt{ages\_10T}, \texttt{through\_10T} and \texttt{packed\_10T}.\\[3pt]
+\texttt{Capacity}&5&\texttt{spectrum} and \texttt{ten\_trillion} bound binary behavior and exhibit every admissible width.\\[3pt]
+\texttt{Residency}&7&\texttt{layout}, \texttt{difference} and \texttt{dense\_example}.\\[3pt]
+\texttt{Fidelity}&10&\texttt{coverage\_iff}, \texttt{equal\_classes\_iff} and \texttt{binary\_majority}.\\[3pt]
+\texttt{Scale}&24&\texttt{joint\_bytes\_iff}, \texttt{adaptive\_iff}, \texttt{derived\_iff}, \texttt{tied\_bits} and \texttt{tenT\_16\_joint\_bytes}.\\
+\bottomrule
+\end{tabular}
+\note{For example, the integer condition for \(k\) bits in Equation~\eqref{eq:adcost} is \(\sum_x2^{r_d(x)}\le 2^k 2^M\). The entropy comparison, ordered sum of the largest classes and real-log forms are given in prose. Lean checks the equivalent subset criterion for accuracy.}
+\end{exhibit}
+\subsection{Research record}
+Run \texttt{lake exe cache get} followed by \texttt{lake env python3 verify.py} in the proof package. The replication package includes the design record, raw logits, independent checker, model identifiers, tables, figures and article source. The Lean kernel does not check model inference, the Python solver, the calculator or the validity of extrapolations to new tasks. This preprint was prepared with AI assistance and has not undergone independent peer review.

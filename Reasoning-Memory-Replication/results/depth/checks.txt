@@ -1,0 +1,57 @@
+DEPTH-PROTOCOL.md: OK
+code/depth/models.json: OK
+code/depth/design.py: OK
+results/depth/prior.csv: OK
+code/depth/run.py: OK
+Passed all 1099 labeled simple graphs through five vertices at two radii, 128 seeded tables and threshold tests.
+PASS: all 21 positive-depth predictions by incremental splitting
+Unary example on one million addresses at depth 63: {'mode': 'feedback', 'b': 1, 'd': 63, 'mod': 1000000, 'parents': 64, 'new_reads': '0=63 1=1', 'trace_codes': 65, 'bits': 7, 'added_bits': 1}
+PASS: 10 scales, 3525 indexed cases across word sizes, branching factors and depths
+granite 4 / 21 hits, MAE 1.2381 bits, probability hits 7
+q4 10 / 21 hits, MAE 0.6667 bits, probability hits 7
+q8 14 / 21 hits, MAE 0.381 bits, probability hits 9
+pooled 28 / 63 hits, MAE 0.7619 bits, probability hits 23
+granite replay: 1/24 flips, max gap 0.323644
+PASS granite: 5112 paths, 22 cells, probability bits certified by 22 cliques and 0 searches, 22/22 probability code counts certified
+  ideal: MAE 1.238095 bits, hits 4/21
+  raw_leaves: MAE 1.095238 bits, hits 5/21
+  all_bits: MAE 3.238095 bits, hits 3/21
+q4 replay: 0/24 flips, max gap 0.0871998
+PASS q4: 4527 paths, 22 cells, probability bits certified by 22 cliques and 0 searches, 22/22 probability code counts certified
+  ideal: MAE 0.666667 bits, hits 10/21
+  raw_leaves: MAE 1.000000 bits, hits 7/21
+  all_bits: MAE 1.809524 bits, hits 7/21
+q8 replay: 0/24 flips, max gap 0.1133
+PASS q8: 4129 paths, 22 cells, probability bits certified by 22 cliques and 0 searches, 22/22 probability code counts certified
+  ideal: MAE 0.380952 bits, hits 14/21
+  raw_leaves: MAE 0.428571 bits, hits 15/21
+  all_bits: MAE 2.571429 bits, hits 6/21
+Feedback, b=2 d=2 {'mode': 'feedback', 'b': 2, 'd': 2, 'counts': '4 4 4 4 4 4 4 4 2 2 2 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1', 'correct_0b': 4, 'correct_1b': 8, 'correct_2b': 16, 'correct_3b': 32, 'correct_4b': 44, 'correct_5b': 60, 'correct_6b': 64, 'min_95': 6, 'min_all': 6}
+granite discordant cells 9 absolute error sums and hits [('ideal_bits', 16, 0), ('raw_leaves', 13, 1), ('all_bits', 38, 0)]
+ lower/equal/higher [0, 0, 1, 0, 5, 7, 4, 3, 1, 0, 0, 0, 0] over half, model gaps 0 20
+q4 discordant cells 9 absolute error sums and hits [('ideal_bits', 7, 4), ('raw_leaves', 14, 1), ('all_bits', 21, 1)]
+ lower/equal/higher [0, 0, 0, 0, 0, 0, 10, 8, 3, 0, 0, 0, 0] over half, model gaps 20 16
+q8 discordant cells 9 absolute error sums and hits [('ideal_bits', 8, 2), ('raw_leaves', 9, 3), ('all_bits', 30, 0)]
+ lower/equal/higher [0, 0, 0, 0, 0, 5, 14, 1, 1, 0, 0, 0, 0] over half, model gaps 0 21
+pooled discordant cells 27 absolute error sums and hits [('ideal_bits', 31, 6), ('raw_leaves', 36, 5), ('all_bits', 89, 1)]
+ lower/equal/higher [0, 0, 1, 0, 5, 12, 28, 12, 5, 0, 0, 0, 0] over half, model gaps 20 57
+Granite cells changed trace_codes 0
+Granite cells changed bits 0
+Granite cells changed terminal_codes 0
+Granite cells changed terminal_bits 0
+Granite cells changed full_hit 0
+Granite cells changed terminal_hit 4
+Granite cells changed prob_codes 3
+Granite cells changed prob_bits 0
+Granite mean absolute replay gap 0.03970056751628417
+PASS: Granite follow-up frozen histories and control probabilities
+Granite logit checks 256
+Granite clone_max_gap 0.0
+Granite duplicate_max_gap 0.2767370181005959
+Granite solo_chunk_gap 0.09843844800893539
+Granite chunk_original_gap 0.19418530765363246
+Granite decision changes between execution modes
+solo chunked 0
+original clone 0
+original duplicate 1
+cached solo 1

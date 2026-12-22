@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="kineteq.ai research">
+<meta name="description" content="An offline calculator for fixed-length weight storage, delayed lookup and independent response classes.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Reasoning Memory at Scale · kineteq.ai research</title>
+<style>
+:root{
+  color-scheme: light;
+  --paper:#faf9f4;--white:#fffefa;--teal:#00685e;--ink:#102e43;
+  --slate:#405c71;--faint:#d0dcdb;--wash:#e6f2ef;--alert:#a13620;
+  --serif:Georgia,"Liberation Serif","Times New Roman",serif;
+  --sans:"IBM Plex Sans","Segoe UI",Arial,sans-serif
+}
+*{box-sizing:border-box}
+html{scroll-padding:24px}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);margin:0;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,fieldset,figure{margin:0}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(39px,5.25vw,68px);letter-spacing:-.044em}
+h1 em{color:var(--teal);font-weight:400}
+h2{font-size:clamp(26px,2.5vw,34px);letter-spacing:-.035em}
+h3{font-size:23px;letter-spacing:-.02em}
+button,input{color:inherit;font:inherit;font-variant-numeric:tabular-nums}
+input{width:100%;min-width:0;padding:9px 11px;border:1px solid #a5babf;background:#fff;border-radius:6px}
+input:not([type=radio],[type=range]):focus{border-color:var(--teal)}
+input[aria-invalid=true]{border:2px solid var(--alert)}
+fieldset{padding:0;border:none;min-width:0}
+button{border:none;background:none;padding:0;cursor:pointer}
+button:hover,a:hover{color:var(--teal)}
+a{color:var(--teal)}
+:focus-visible{outline:3px solid #008a7c;outline-offset:3px}
+::selection{background:#bce5dc}
+.wrap{width:min(1150px,92%);margin:auto}
+.mast{display:flex;justify-content:space-between;align-items:center;min-height:73px;border-bottom:1px solid var(--ink);gap:15px}
+.brand,.tool,.fields,.section-head,.between,.caption,.depthline,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{font-weight:700;letter-spacing:-.025em;gap:10px}
+.brand svg{color:var(--teal);width:36px;height:32px;flex:none}
+.kicker{font-size:11.5px;text-transform:uppercase;font-weight:700;letter-spacing:.14em;color:var(--teal)}
+.tool,.textlink{font-size:14px;font-weight:600;color:var(--teal);gap:7px;padding:6px 0;white-space:nowrap}
+.textlink{text-decoration:underline;text-underline-offset:3px}
+.hero{padding:34px 0 29px}
+.hero .kicker,.panel .kicker{margin-bottom:10px}
+.hero p:last-child{margin-top:12px;color:var(--slate);font-size:17px;max-width:880px}
+.layout{display:grid;grid-template-columns:minmax(295px, .45fr) minmax(0,1fr);gap:clamp(26px,4vw,56px);align-items:start}
+.inputs{background:var(--white);border:1px solid var(--faint);border-radius:12px;padding:20px 22px 22px}
+.inputs h2{font-size:27px}
+.inputs section,.inputs fieldset{margin-top:18px}
+label,legend,.label{font-size:14px;font-weight:600;display:block;padding:0 0 6px}
+label i,legend i,.label i{font:italic 17px var(--serif);color:var(--teal);margin-left:4px}
+small,.hint,.note{color:var(--slate);font-size:13px;line-height:1.5}
+.hint{display:block;margin-top:6px}
+.pills,.radios{display:grid;gap:6px}
+.pills{grid-template-columns:repeat(5,1fr);margin-top:9px}
+.pills button,.radios span{border-radius:5px;border:1px solid #bdd0d1;background:#fff;padding:7px 0;font-size:13px;font-weight:600;text-align:center}
+.pills button:hover,.radios label:hover span{background:var(--wash)}
+.pills button[aria-pressed=true],.radios input:checked+span{color:white;background:var(--teal);border-color:var(--teal)}
+.radios{grid-template-columns:repeat(4,1fr)}
+.radios label{position:relative;cursor:pointer;padding:0}
+.radios span{display:block;font-size:15px;padding:7px}
+.radios input{opacity:0;position:absolute;inset:0;cursor:pointer;margin:0}
+.radios input:focus-visible+span{outline:3px solid #008a7c;outline-offset:3px}
+.fields{gap:12px;align-items:start}
+.fields>div{min-width:0;flex:1}
+.error{font-size:13px;color:var(--alert);font-weight:600;margin-top:5px}
+.error:empty{display:none}
+.rule{border-top:1px solid var(--faint);padding-top:16px}
+#summary{margin:0 0 8px}
+.section-head{align-items:baseline;flex-wrap:wrap;margin:4px 0 16px;gap:6px}
+#state{color:var(--slate);font-size:14px}
+#summary>article{border-top:1px solid var(--faint);padding:17px 0}
+#summary>article:first-child{border-top:2px solid var(--teal)}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.row h3{line-height:1.2}
+.math{font:italic 18px/1.25 var(--serif);color:var(--teal);display:block;margin-top:3px}
+sup{font-size:.72em}
+.metric{font:normal 37px/1.15 var(--serif);letter-spacing:-.03em;text-align:right;color:var(--ink)}
+.metric b{font-weight:400}
+.metric .unit{font:600 17px/1 var(--sans);letter-spacing:0;color:var(--teal)}
+.exact{display:flex;flex-wrap:wrap;gap:0 16px;color:var(--slate);font-size:14px;margin:9px 0 4px}
+.exact span{white-space:nowrap}
+.exact span+span{border-left:1px solid var(--faint);padding-left:16px}
+.explain,.panel p,.scope p{font-size:15px;line-height:1.47}
+.insight{background:var(--wash);border-left:3px solid var(--teal);padding:13px 16px;font-size:14px}
+#alert{background:#f9ebe5;color:var(--alert);padding:12px 16px;margin-bottom:16px}
+body.invalid .results,body.invalid #chartSection,body.invalid #factsResult{opacity:.45}
+.panel{border-top:1px solid var(--ink);margin-top:36px;padding-top:22px}
+#chartSection{display:grid;grid-template-columns:minmax(0,.45fr) minmax(0,1fr);gap:clamp(26px,4vw,56px)}
+#chartSection h2{margin-bottom:13px}
+#coverage{font-family:var(--serif);font-size:26px;line-height:1.18;color:var(--teal);margin:20px 0 8px;letter-spacing:-.02em}
+#chart{width:100%;height:auto;display:block}
+#curve{min-width:0}
+.caption,.depthline{font-size:13px;color:var(--slate);flex-wrap:wrap;gap:5px}
+.depthline{border-top:1px solid var(--faint);padding-top:8px;margin-top:6px}
+.depthline label{padding:0}
+#move{height:24px;accent-color:var(--teal);background:none;padding:0;cursor:pointer;margin:7px 0}
+#cap{display:inline-flex;align-items:center;gap:7px}
+#cap:before{content:"";width:24px;border-top:2px dashed var(--slate)}
+.examples{display:grid;grid-template-columns:minmax(0, .75fr) minmax(0, 1fr);gap:clamp(24px,5vw,64px)}
+.examples h2{margin-bottom:10px}
+.examples article:first-child{border-right:1px solid var(--faint);padding-right:clamp(24px,4vw,52px)}
+.examples .fields{align-items:end;margin:18px 0 12px}
+#factsResult{font-family:var(--serif);font-size:26px;color:var(--teal);margin:14px 0 10px}
+table{font-size:14px;width:100%;border-collapse:collapse;margin:12px 0}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--faint)}
+th:first-child,td:first-child{text-align:left}
+thead{color:var(--slate)}
+th{font-size:13px;font-weight:600}
+td button{font-size:14px;font-weight:600;padding:3px 5px;color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+tr.chosen{background:var(--wash)}
+.scope{margin:30px 0 25px;color:var(--slate);border:1px solid var(--faint);border-radius:8px;padding:16px 18px}
+.scope p+p{margin-top:9px}
+.scope strong{color:var(--ink)}
+footer{border-top:1px solid var(--ink);padding:17px 0 28px;color:var(--slate);font-size:13px}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.print-only,.mobile{display:none}
+@media(max-width:970px){
+ .layout,#chartSection{gap:22px;grid-template-columns:290px minmax(0,1fr)}
+ .inputs{padding:16px}
+ .row h3{font-size:21px}.metric{font-size:32px}
+ .exact{font-size:13px}.exact span+span{padding-left:0;border:0}
+}
+@media(max-width:800px){
+ .wrap{width:min(650px,91%)}
+ .mast{min-height:60px}.hero{padding:26px 0 21px}.hero p:last-child{font-size:16px}
+ .layout,#chartSection,.examples{grid-template-columns:1fr}
+ .inputs{padding:16px 18px 18px}
+ .mobile{display:inline}
+ .inputs section,.inputs fieldset{margin-top:14px}
+ .panel{margin-top:25px;padding-top:18px}
+ .examples article:first-child{padding:0 0 19px;border-right:0;border-bottom:1px solid var(--faint)}
+ .inputs .pills button{padding-block:9px}
+ #chartSection{gap:10px}
+ #coverage{margin-top:13px}
+ .section-head h2{font-size:28px}
+ .row h3{font-size:23px}
+}
+@media(max-width:480px){
+ .row{grid-template-columns:minmax(0,1fr);gap:7px}
+ .metric{text-align:left;font-size:35px}
+ .exact{display:block;margin-top:6px;font-size:14px}.exact span{display:block}
+ .hero h1{font-size:44px;line-height:1}
+ .tool{font-size:13px}
+ .exact span+span{padding-left:0}
+ .brand{font-size:15px;gap:6px}.brand svg{width:29px}
+ .explain,.panel p,.scope p{font-size:14px}
+ .caption{font-size:12px}
+ th,td{padding:6px 4px}
+ .fields{gap:8px}
+ .fields label{font-size:13px}
+ #summary>article{padding:15px 0}
+}
+@media print{
+ @page{margin:13mm;size:auto}
+ body{background:white;color:#111;font-size:11pt}
+ .wrap{width:100%;max-width:none}
+ .tool,.inputs,.mobile,.depthline,#move,footer a,.examples .fields,.examples th:last-child,.examples td:last-child,.no-print{display:none}
+ .print-only{display:block}
+ .layout{display:block}.mast{min-height:0;padding-bottom:7px}.hero{padding:12px 0}.hero h1{font-size:30pt}
+ .hero p:last-child,.explain,.panel p,.scope p{font-size:10pt}
+ .section-head{margin:5px 0}#summary>article{padding:8px 0}
+ .row{grid-template-columns:1fr auto}.metric{font-size:23pt}
+ .exact{display:flex;margin-top:5px;font-size:10pt}
+ .panel,.scope,#summary>article{break-inside:avoid}
+ #chartSection{display:grid;grid-template-columns:1fr 1.7fr;gap:20px}
+ .examples{grid-template-columns:1fr 1fr}
+ .panel{margin-top:14px;padding-top:10px}
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head>
+<body id="top">
+<div class="wrap">
+<header class="mast">
+  <div class="brand">
+    <svg viewBox="0 0 40 34" fill="none" aria-hidden="true">
+      <path d="M4 17 17 7M4 17l13 10M17 7l18-3M17 7l18 10M17 27l18 3M17 27l18-10" stroke="currentColor" stroke-width="1.7"/>
+      <g fill="currentColor"><circle cx="4" cy="17" r="3.2"/><circle cx="17" cy="7" r="3.2"/><circle cx="17" cy="27" r="3.2"/><circle cx="35" cy="4" r="3.2"/><circle cx="35" cy="30" r="3.2"/></g>
+      <circle cx="35" cy="17" r="3.7" fill="#102e43"/>
+    </svg>
+    kineteq.ai research
+  </div>
+  <button type="button" class="tool" id="print">
+    <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><path d="M5 6V2h10v4M5 14H2V6h16v8h-3M5 11h10v7H5zM14 8.5h1"/></svg>
+    Print results
+  </button>
+</header>
+<main>
+  <div class="hero">
+    <div class="kicker">Shade Theory &nbsp; / &nbsp; Offline calculator</div>
+    <h1>Reasoning Memory <em>at Scale</em></h1>
+    <p>How much information must a message carry? Choose a model size and compare three tasks.</p>
+  </div>
+  <noscript>This calculator needs JavaScript enabled in your browser. All arithmetic runs locally.</noscript>
+  <div class="layout">
+    <aside class="inputs" id="controls" aria-labelledby="inputsHeading">
+      <div class="between"><h2 id="inputsHeading">Inputs</h2><button class="textlink" id="reset">Reset</button></div>
+      <section>
+        <label for="params">Parameters <i>P</i></label>
+        <input type="text" id="params" inputmode="decimal" value="10,000,000,000,000" maxlength="32" aria-describedby="pHelp pError" autocomplete="off" spellcheck="false">
+        <span id="pError" class="error" role="alert"></span>
+        <div class="pills" id="presets" role="group" aria-label="Parameter count presets"></div>
+        <span class="hint" id="pHelp">Use a whole number up to 10T or a short form such as 1.5B.</span>
+      </section>
+      <fieldset>
+        <legend>Bits per parameter <i>q</i></legend>
+        <div class="radios">
+          <label><input type="radio" name="q" value="4"><span>4</span></label>
+          <label><input type="radio" name="q" value="8"><span>8</span></label>
+          <label><input type="radio" name="q" value="16" checked><span>16</span></label>
+          <label><input type="radio" name="q" value="32"><span>32</span></label>
+        </div>
+      </fieldset>
+      <section class="rule">
+        <div class="fields">
+          <div><label for="branch">Branching <i>b</i></label>
+            <input id="branch" type="number" min="1" max="64" step="1" value="2" inputmode="numeric" aria-describedby="bdHelp bError">
+            <span id="bError" role="alert" class="error"></span>
+          </div>
+          <div><label for="depth">Depth <i>d</i></label>
+            <input id="depth" type="number" min="0" max="64" step="1" value="32" inputmode="numeric" aria-describedby="bdHelp dError">
+            <span id="dError" role="alert" class="error"></span>
+          </div>
+        </div>
+        <span id="bdHelp" class="hint">Choose 1–64 actions per step and 0–64 steps after the first read.</span>
+      </section>
+      <section>
+        <label for="classes">Independent response classes <i>C</i></label>
+        <input type="text" id="classes" value="36" inputmode="numeric" maxlength="26" aria-describedby="cHelp cError" autocomplete="off">
+        <span id="cError" role="alert" class="error"></span>
+        <span id="cHelp" class="hint">Choose 1 to 10¹⁸ response classes. Try the <a href="#feedback">six-bit example</a>.</span>
+      </section>
+      <a class="mobile textlink" href="#results">View results ↓</a>
+    </aside>
+    <div>
+      <div id="alert" role="alert" hidden>Correct the highlighted input to update the results. The last valid values remain visible.</div>
+      <section class="results" id="results" aria-labelledby="resultsHeading">
+        <div class="section-head"><h2 id="resultsHeading">Minimum message size</h2><span id="state"></span></div>
+        <div id="summary">
+          <article>
+            <div class="row">
+              <div><h3>Recover every weight</h3><span class="math">qP</span></div>
+              <div class="metric" id="allMetric"></div>
+            </div>
+            <div class="exact"><span id="allBits"></span><span id="allBytes"></span></div>
+            <p class="explain">Every possible array of raw bit patterns must be recoverable. The reader may request any position.</p>
+          </article>
+          <article>
+            <div class="row">
+              <div><h3>Answer a delayed lookup</h3><span class="math">q × min(P, b<sup>d</sup>)</span></div>
+              <div class="metric" id="queryMetric"></div>
+            </div>
+            <div class="exact"><span id="queryBits"></span><span id="queryBytes"></span></div>
+            <p class="explain" id="lookupText"></p>
+          </article>
+          <article>
+            <div class="row">
+              <div><h3>Recover weights and one response</h3><span class="math">qP + ⌈log₂ C⌉</span></div>
+              <div class="metric" id="jointMetric"></div>
+            </div>
+            <div class="exact"><span id="jointBits"></span><span id="jointBytes"></span></div>
+            <p class="explain" id="extraText"></p>
+          </article>
+        </div>
+        <p class="insight"><strong>Scope.</strong> These are exact payload sizes with a shared, uncharged reader. GPU memory also depends on the implementation, cache, activations and other runtime costs.</p>
+        <p class="sr" id="live" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </div>
+  <section class="panel" id="chartSection" aria-labelledby="chartHeading">
+    <div>
+      <div class="kicker">Depth and coverage</div>
+      <h2 id="chartHeading">When do the paths cover every weight?</h2>
+      <p>Start at zero. At each step choose a digit <i>a</i> from 0 to <i>b</i> − 1. The next index is <i>(bj + a)</i> modulo <i>P</i>, where <i>j</i> is the current index.</p>
+      <p id="coverage"></p>
+      <p id="saturation"></p>
+    </div>
+    <figure id="curve">
+      <figcaption class="caption"><span>Reachable positions · log scale</span><span id="cap">All weights</span></figcaption>
+      <svg id="chart" aria-label="Reachable positions versus depth" role="img"></svg>
+      <div class="depthline">
+        <label for="move">Explore depth</label><span id="sliderVal"></span>
+      </div>
+      <input type="range" min="0" max="64" step="1" value="32" id="move" aria-describedby="depthHelp">
+      <div class="note" id="depthHelp">Each point shows all positions reachable by any public path of that length. One realized path ends at one position.</div>
+    </figure>
+  </section>
+  <section class="panel examples" aria-label="Two binary source examples">
+    <article>
+      <div class="kicker">Fixed addresses</div>
+      <h2>A separate store of facts</h2>
+      <p>Each of <i>M</i> independent locations holds one bit. Use the same branching and depth controls with the index taken modulo <i>M</i>.</p>
+      <div class="fields">
+        <div><label for="facts">Number of binary facts <i>M</i></label>
+        <input type="text" inputmode="numeric" id="facts" value="6" maxlength="26" aria-describedby="mError mHelp">
+        <span id="mError" class="error" role="alert"></span></div>
+      </div>
+      <small id="mHelp" class="no-print">Enter a positive integer up to 10 trillion.</small>
+      <p id="factsResult" role="status"></p>
+      <p class="note">This calculation has its own source. The result is separate from the parameter budgets above.</p>
+    </article>
+    <article id="feedback">
+      <div class="kicker">Adaptive addresses</div>
+      <h2>When one answer selects the next</h2>
+      <p>Here six bits and two actions are fixed. Starting at zero, the address updates to <i>(2j + y + a)</i> modulo 6 using the observed bit <i>y</i>. The reader recovers the whole tree through depth <i>d</i>.</p>
+      <table>
+        <caption class="sr">Adaptive example enumerated over all 64 six-bit assignments</caption>
+        <thead><tr><th scope="col">Depth</th><th scope="col">Transcripts</th><th scope="col">Bits</th><th scope="col">Free codes</th><th scope="col">Set <i>C</i></th></tr></thead>
+        <tbody id="adaptive"></tbody>
+      </table>
+      <p class="note">Enumerating all 64 inputs gives 36 transcripts at depth 2 and 49 at depth 3. Both fit in six bits.<span class="no-print"> Select a count to use this independent response in the joint budget.</span></p>
+    </article>
+  </section>
+  <section class="scope">
+    <p><strong>What the minimum means.</strong> A fixed-length encoder commits once, before the query arrives. Distinct required answers need distinct messages. The joint budget allows every response class with every weight array. An answer determined entirely by recovered weights needs no extra message bits when reader computation is free.</p>
+    <p><strong>How to read the units.</strong> B and T in parameter counts mean billion and trillion. One byte holds eight bits. Exact byte totals round up once, with each decimal storage unit equal to 1,000 of the preceding unit. Tied weights can lower the minimum. The chosen precision presumes that quantization has already happened. Its effect on model accuracy requires a separate test.</p>
+  </section>
+</main>
+<footer><span>kineteq.ai research · Reasoning Memory at Scale</span><a href="#controls">Back to inputs ↑</a></footer>
+</div>
+<script id="arithmetic">
+"use strict";
+const presets = ["1B","2B","4B","7B","8B","70B","100B","405B","1T","10T"];
+const limit = 10n ** 13n;
+const smaller = (a,b) => a < b ? a : b;
+const pack = n => (n + 7n) / 8n;
+function clog2(n){
+  if(n<1n) throw RangeError("At least one response class is required.");
+  return n===1n ? 0n : BigInt((n-1n).toString(2).length);
+}
+function parseCount(raw,max,short=false){
+  const s=raw.trim().toUpperCase();
+  let n;
+  if(/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(s)){
+    n=BigInt(s.replaceAll(",",""));
+  }else if(short){
+    const m=s.match(/^(\d+)(?:\.(\d+))?\s*([BT])$/);
+    if(!m) return null;
+    const tail=m[2]||"", denom=10n**BigInt(tail.length);
+    const product=BigInt(m[1]+tail)*(m[3]==="T"?10n**12n:10n**9n);
+    if(product%denom!==0n) return null;
+    n=product/denom;
+  }else return null;
+  return n>=1n && n<=max ? n : null;
+}
+function saturationDepth(p,b){
+  if(p===1n) return 0;
+  if(b===1n) return null;
+  let reached=1n, depth=0;
+  while(reached<p){ reached*=b; depth++; }
+  return depth;
+}
+function calculate(p,q,b,d,c){
+  const routes=b**d, reached=smaller(p,routes), all=q*p;
+  const response=clog2(c), joint=all+response, query=q*reached;
+  return {p,q,b,d,c,routes,reached,all,response,joint,query,extra:pack(joint)-pack(all),sat:saturationDepth(p,b)};
+}
+function feedbackRows(){
+  const rows=[];
+  for(let d=0;d<=3;d++){
+    const transcripts=new Set();
+    for(let input=0;input<64;input++){
+      function read(j,left){
+        const y=(input>>j)&1;
+        if(!left) return String(y);
+        return String(y)+read((2*j+y)%6,left-1)+read((2*j+y+1)%6,left-1);
+      }
+      transcripts.add(read(0,d));
+    }
+    const c=BigInt(transcripts.size),bits=clog2(c);
+    rows.push({d,c,bits,unused:(2n**bits)-c});
+  }
+  return rows;
+}
+</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const set=(id,s)=>{el(id).textContent=s};
+const fmt=n=>n.toLocaleString("en-US");
+const unit=(n,name)=>fmt(n)+" "+name+(n===1n?"":name==="class"?"es":"s");
+function shortP(n){
+  if(n%10n**12n===0n) return String(n/10n**12n)+"T";
+  if(n%10n**9n===0n) return String(n/10n**9n)+"B";
+  return fmt(n);
+}
+function metric(id,n){
+  const units=["bytes","kB","MB","GB","TB"];
+  let order=0,scale=1n;
+  while(n>=scale*1000n && order<4){order++;scale*=1000n}
+  const milli=(n*1000n+scale/2n)/scale;
+  const approx=(n*1000n)%scale!==0n;
+  const value=fmt(milli/1000n)+((milli%1000n)?("."+String(milli%1000n).padStart(3,"0").replace(/0+$/,"")):"");
+  el(id).innerHTML='<b>'+(approx?'≈ ':'')+value+'</b> <span class="unit">'+(n===1n?"byte":units[order])+'</span>';
+}
+function output(prefix,bits){
+  set(prefix+"Bits",unit(bits,"bit"));
+  set(prefix+"Bytes",unit(pack(bits),"byte"));
+}
+for(const label of presets){
+  const btn=document.createElement("button");
+  btn.type="button";btn.textContent=label;
+  btn.dataset.p=String(parseCount(label,limit,true));
+  btn.addEventListener("click",()=>{el("params").value=fmt(BigInt(btn.dataset.p));refresh()});
+  el("presets").append(btn);
+}
+for(const r of feedbackRows()){
+  const tr=document.createElement("tr");
+  tr.dataset.c=String(r.c);
+  tr.innerHTML='<th scope="row">'+r.d+'</th><td>'+r.c+'</td><td>'+r.bits+'</td><td>'+r.unused+'</td><td><button aria-label="Use '+r.c+' response classes">Use '+r.c+'</button></td>';
+  tr.querySelector("button").addEventListener("click",()=>{
+    el("classes").value=String(r.c);
+    refresh();
+    el("classes").focus({preventScroll:true});
+    el("classes").scrollIntoView({block:"center"});
+  });
+  el("adaptive").append(tr);
+}
+function validate(id,err,value,message){
+  const bad=value===null;
+  el(id).setAttribute("aria-invalid",String(bad));
+  set(err,bad?message:"");
+  return value;
+}
+function smallInt(s,lo){
+  return /^\d+$/.test(s) && Number(s)>=lo && Number(s)<=64?BigInt(s):null;
+}
+let current;
+function refresh(){
+  const p=validate("params","pError",parseCount(el("params").value,limit,true),"Use a whole count from 1 through 10T.");
+  const q=BigInt(document.querySelector('input[name=q]:checked').value);
+  const b=validate("branch","bError",smallInt(el("branch").value,1),"Use 1 to 64.");
+  const d=validate("depth","dError",smallInt(el("depth").value,0),"Use 0 to 64.");
+  const c=validate("classes","cError",parseCount(el("classes").value,10n**18n),"Use a whole count from 1 through 10¹⁸.");
+  const m=validate("facts","mError",parseCount(el("facts").value,limit),"Use a whole count from 1 through 10 trillion.");
+  const invalid=[p,b,d,c].includes(null);
+  document.body.classList.toggle("invalid",invalid);
+  el("alert").hidden=!invalid;
+  el("print").disabled=invalid||m===null;
+  for(const btn of el("presets").children) btn.setAttribute("aria-pressed",String(BigInt(btn.dataset.p)===p));
+  for(const row of el("adaptive").children) row.classList.toggle("chosen",BigInt(row.dataset.c)===c);
+  if(invalid) return;
+  const r=current=calculate(p,q,b,d,c);
+  el("move").value=String(d);
+  set("state",shortP(p)+(p===1n?" parameter":" parameters")+" · "+q+" bits each");
+  output("all",r.all);metric("allMetric",pack(r.all));
+  output("query",r.query);metric("queryMetric",pack(r.query));
+  output("joint",r.joint);
+  el("jointMetric").innerHTML='<b>+'+r.extra+'</b> <span class="unit">'+(r.extra===1n?"byte":"bytes")+'</span>';
+  set("lookupText","A path arrives after encoding. With "+unit(b,"action")+" per step and depth "+d+", "+unit(r.reached,"position")+(r.reached===1n?" is":" are")+" selectable. The reader can be asked for any bit of the selected weight.");
+  set("extraText","The "+unit(c,"class")+" "+(c===1n?"needs":"need")+" "+unit(r.response,"bit")+". Packing the response and weights together adds "+unit(r.extra,"byte")+" to the full array.");
+  set("live",unit(pack(r.all),"byte")+" for all weights. "+unit(pack(r.query),"byte")+" for lookup. "+unit(pack(r.joint),"byte")+" for weights plus one response.");
+  set("coverage",fmt(r.reached)+" of "+unit(p,"position"));
+  set("saturation",r.sat===null?"One action always returns to the root. Full coverage is unreachable.":("Full coverage first occurs at depth "+r.sat+". "+(d>=BigInt(r.sat)?"Further steps leave the lookup budget unchanged.":"The next step reaches "+unit(smaller(p,r.reached*b),"position")+".")));
+  set("sliderVal","Depth "+d+" of 64");
+  el("factsResult").innerHTML=m===null?"":("min("+fmt(m)+", "+b+"<sup>"+d+"</sup>) = "+unit(smaller(m,r.routes),"bit"));
+  draw();
+}
+function draw(){
+  if(!current) return;
+  const {p,b,d,sat}=current;
+  const chart=el("chart"),w=Math.max(240,Math.floor(chart.getBoundingClientRect().width)),h=210;
+  const left=48,right=w-15,top=19,bottom=h-34;
+  const x=t=>left+(right-left)*Number(t)/64;
+  const yMax=Math.max(1,Math.log10(Number(p)));
+  const y=n=>bottom-(bottom-top)*Math.log10(Number(n))/yMax;
+  const reach=t=>smaller(p,b**BigInt(t));
+  const point=t=>x(t).toFixed(2)+","+y(reach(t)).toFixed(2);
+  const path=Array.from({length:65},(_,t)=>point(t)).join(" ");
+  let text='<title>At depth '+d+', '+fmt(reach(d))+' positions can be queried.</title>';
+  const ticks=[[1,"1"],[1e3,"1k"],[1e6,"1M"],[1e9,"1B"],[1e12,"1T"]];
+  if(p<1000n&&p>1n) ticks.push([Number(p),fmt(p)]);
+  ticks.forEach(([v,name])=>{
+    if(v>Number(p)) return;
+    text+='<path d="M'+left+' '+y(v)+' H'+right+'" stroke="#d0dcdb"/><text x="'+(left-9)+'" y="'+(y(v)+4)+'" text-anchor="end">'+name+'</text>';
+  });
+  for(let t=0;t<=64;t+=w<390?16:8) text+='<text x="'+x(t)+'" y="'+(bottom+23)+'" text-anchor="middle">'+t+'</text>';
+  text+='<path d="M'+left+' '+top+' V'+bottom+' H'+right+'" fill="none" stroke="#9aafb4"/>';
+  text+='<path d="M'+left+' '+y(p)+' H'+right+'" stroke="#405c71" stroke-width="1.7" stroke-dasharray="5 5"/>';
+  text+='<polygon points="'+left+','+bottom+' '+path+' '+right+','+bottom+'" fill="#008676" fill-opacity=".12"/>';
+  text+='<polyline points="'+path+'" fill="none" stroke="#00685e" stroke-width="3" stroke-linejoin="round"/>';
+  if(sat!==null) text+='<circle cx="'+x(sat)+'" cy="'+y(p)+'" r="4.5" fill="#fffefa" stroke="#00685e" stroke-width="2"/>';
+  text+='<path d="M'+x(d)+' '+bottom+' V'+y(reach(d))+'" stroke="#102e43" stroke-width="1.3" stroke-dasharray="4 3"/><circle cx="'+x(d)+'" cy="'+y(reach(d))+'" r="5.5" fill="#102e43" stroke="#fffefa" stroke-width="2"/>';
+  chart.setAttribute("viewBox","0 0 "+w+" "+h);
+  chart.setAttribute("aria-label","Reachable positions by depth. "+el("coverage").textContent+" reachable at depth "+d+". "+el("saturation").textContent);
+  chart.innerHTML='<g font-family="Arial,sans-serif" font-size="12" fill="#405c71">'+text+'</g>';
+}
+for(const input of document.querySelectorAll("input:not(#move)")) input.addEventListener("input",refresh);
+for(const id of ["params","facts","classes"]) el(id).addEventListener("blur",()=>{
+  const n=parseCount(el(id).value,id==="classes"?10n**18n:limit,id==="params");
+  if(n!==null) el(id).value=fmt(n);
+});
+el("move").addEventListener("input",()=>{el("depth").value=el("move").value;refresh()});
+el("reset").addEventListener("click",()=>{
+  for(const input of document.querySelectorAll("input")){
+    if(input.type==="radio") input.checked=input.defaultChecked;
+    else input.value=input.defaultValue;
+  }
+  refresh();
+});
+el("print").addEventListener("click",()=>window.print());
+window.addEventListener("resize",draw);
+refresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+\section{What parameter count can predict}\label{sec:scale}
+\subsection{A sharp range for binary behavior}
+Suppose a family of models is indexed by \(P\) words of \(q\) bits. Hold the prompt fixed and ask which model-specific answers must remain recoverable on \(W\) binary questions. This thought experiment varies the weights. The later experiment fixes each model and varies its input.
+
+\begin{thm}[Range at fixed parameter count]\label{thm:spectrum}
+As the binary response function varies over all maps from \(\{0,1\}^{Pq}\) to \(\{0,1\}^W\), the attainable minimum widths are exactly
+\[
+ \{0,1,\ldots,\min(Pq,W)\}.
+\]
+The same statement holds for uniform scalar error below one half on binary targets.
+\end{thm}
+\begin{proof}
+There are at most \(2^{Pq}\) sources and \(2^W\) response rows. Encoding the smaller side suffices. For any integer \(k\) in the stated range, let the first \(k\) answers report \(k\) distinct source bits and fix all others to zero. All \(2^k\) combinations occur. Distinct rows must receive distinct messages by Proposition~\ref{prop:scalar}. Thus the minimum is exactly \(k\).
+\end{proof}
+At \(P=10^{13}\), \(q=4\) and \(W=40\), every integer from zero to 40 bits is possible. This range holds over unrestricted response functions. It makes no assertion that a particular training algorithm will realize each function. The number 40 is the size of a ternary prefix menu through three transitions. If the weights are already available and the varying source instead consists of six prompt bits, even the 40-question binary table costs at most six bits per prompt. An unrestricted reader can always be given the entire six-bit input.
+
+\subsection{Exact recovery of the array}
+A separate requirement is to recover the weights themselves. With all patterns possible, two different arrays cannot share a code. The \(2^{Pq}\) arrays require at least \(Pq\) bits and concatenation attains that bound. Packing once into whole bytes costs \(\lceil Pq/8\rceil\). If every position is tied to a common value, a nonempty array instead has only \(2^q\) possibilities. A single array already built into the decoder costs zero additional message bits. Storing that decoder still consumes resources.
+
+Quantization methods such as GPTQ \cite{gptq} change the representation and its quality. A four-bit calculation assumes four-bit words have already been chosen. It does not establish that four bits suffice to preserve a given model's answers or that a mixed-precision checkpoint has exactly four bits per parameter.
+
+\startpage
+\section{Minimum payloads from 1B to 10T}\label{sec:bands}
+\subsection{An addressable parameter array}
+To connect depth to a parameter count we must specify what a future request can reveal. Suppose a request selects an array location using the radix rule of Theorem~\ref{thm:fixedreads}, and can then ask for any one of its \(q\ge1\) bits. There are \(P\ge1\) locations. All values are independent in the sense that every assignment is allowed.
+
+\begin{cor}[Delayed word lookup]\label{cor:band}
+The exact width after \(d\) transitions is
+\[
+ B_{\mathrm{lookup}}^\star=q\min(P,b^d).
+\]
+For \(b\ge2\) the first depth requiring every bit is \(\lceil\log_b P\rceil\).
+\end{cor}
+\begin{proof}
+The permitted questions reach the Cartesian product of the \(q\) bit positions and the \(\min(P,b^d)\) reachable words. Apply Theorem~\ref{thm:fixedreads} to that set of bits. Saturation occurs precisely when \(b^d\ge P\).
+\end{proof}
+\begin{exhibit}{Packed payloads in decimal GB and the first depth exposing the entire array under delayed word lookup.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Payload at bits per word}&\multicolumn{3}{c}{First full depth}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+\(P\) &4&8&16&32&\(b=2\)&\(b=4\)&\(b=10\)\\
+\midrule
+\tableinput tables/depth-scale.tex
+\bottomrule
+\end{tabular*}
+\note{B and T in the first column mean \(10^9\) and \(10^{12}\) parameters. A GB is \(10^9\) bytes. The entries are exact nominal sizes, independent of parameter names used in checkpoint releases. They exclude metadata, quantization scales and runtime storage.}
+\end{exhibit}
+
+For every \(1\le P\le10^{13}\), binary addressing has saturated by depth 44, four-way by 22 and decimal by 13. At exactly ten trillion locations these are the earliest possible depths. In particular,
+\[
+ 2^{43}=8{,}796{,}093{,}022{,}208 < 10^{13} < 2^{44}.
+\]
+With 16-bit words the binary minimum at depth 43 is 17,592,186,044,416 bytes, or exactly 16 TiB. At depth 44 it is 20,000,000,000,000 bytes, about 18.19 TiB. These are arbitrary-access results. Ordinary language-model decoding does not ask for a chosen bit of an arbitrary weight.
+
+\startpage
+\section{Combining weights and reasoning state}\label{sec:joint}
+\begin{thm}[Independent storage]\label{thm:joint}
+Suppose the reader must recover an arbitrary \(P\)-word, \(q\)-bit array and an independent response class among \(C\ge1\) possibilities. If every pair is allowed, the minimum number of packed bytes is
+\begin{equation}\label{eq:joint}
+ \left\lceil\frac{Pq+\lceil\log_2 C\rceil}{8}\right\rceil .
+\end{equation}
+For an independent adaptive source take \(C=C_d\) from Equation~\eqref{eq:adcost}. If the requested class is determined entirely by the array, recovering both costs exactly the array width.
+\end{thm}
+\begin{proof}
+The joint alphabet contains \(2^{Pq}C\) pairs, each requiring a distinct code. An enumeration attains this count. Taking the ceiling logarithm shifts the result by the integer \(Pq\). In the dependent case, the array alone determines the pair and the pair reveals the array.
+\end{proof}
+For a 10T array at 16 bits and the 36 independent transcripts of Section~\ref{sec:growth}, this is 20,000,000,000,001 bytes. The additional six bits carry one source's class index. They do not implement a lookup algorithm or store any auxiliary tables. Adding a second charge for a state computable from retained data would overcount the information required for recovery if recomputation is free.
+
+\fig{depth-scale}{Minimum bytes for delayed access to a 10T array of 16-bit words, on a logarithmic vertical scale. Each dot marks first saturation. A change in the number of public choices affects how quickly the same payload becomes necessary.}{fig:depthscale}
+
+\subsection{Reading the scale comparison}
+At binary depth 20, both a billion-word array and a ten-trillion-word array have the same delayed lookup minimum of \(2^{20}\) words, or 2 MiB at 16 bits. Full recovery of the arrays differs by a factor of ten thousand. This example identifies the assumption doing the work. A restricted interface makes almost every word unreachable before the deadline.
+
+\startpage
+\section{What an inference system would allocate}\label{sec:physical}
+A runtime usually stores tensors with efficient access patterns. A minimum message can instead index a large decoder table. Converting one into the other requires an implementation and a cost for the reader. We give a separate calculation for a dense key--value layout.
+
+\subsection{Counting explicit positions}
+Assume \(L\) layers, \(H\) key--value heads per layer, equal key and value head width \(a\), \(u\) bits per component and \(s\) stored positions. The two tensors occupy \(2LHaus\) payload bits. Count key--value heads even when more query heads share them \cite{gqa}. If keys and values differ in precision or dimension, count their fields separately.
+
+Consider a prompt of \(t\) positions and \(h\) new positions per transition. A single retained path uses \(s=t+hd\). Simultaneous storage of a complete tree with each shared prefix held once, and no other merging, uses
+\[
+ s=t+h\sum_{j=1}^{d} b^j .
+\]
+This second quantity depends on scheduling. Depth-first execution, recomputation, prefix sharing and compressed fields can all change the allocated bytes. PagedAttention \cite{paged} addresses allocation and sharing. KIVI \cite{kivi} changes the precision of the cached tensors themselves.
+
+\begin{exhibit}{An explicit 16-bit cache with \(L=36\), \(H=8\), \(a=128\). The prompt has 8,192 positions. Every transition adds four positions.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Retained states & Positions & Payload bytes\\\midrule
+Prompt alone &8,192&1,207,959,552\\
+One depth-three path &8,204&1,209,729,024\\
+All ternary routes through depth three &8,348&1,230,962,688\\
+\bottomrule
+\end{tabular*}
+\note{The layout uses 147,456 bytes per stored position. Each branch has its own new fields. This arithmetic example does not measure the allocations made in the experiment.}
+\end{exhibit}
+If every field pattern had to be recoverable, the bit count would be an information lower bound for that artificial source. Actual cache entries are derived from a model and a prefix. They need not span this space. Their dense layout cost can far exceed the information needed to reproduce a small set of responses.
+
+\subsection{Limits on hardware estimates}
+The weight payload table gives no minimum GPU count. Weights can be split or streamed. Device memory also serves activations, buffers and allocator overhead. Batch size changes how many histories coexist. A training budget would additionally specify gradients and optimizer state. The experiments below measure response distinctions and leave peak hardware requirements open.

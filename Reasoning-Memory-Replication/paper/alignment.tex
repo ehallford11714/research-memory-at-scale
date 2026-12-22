@@ -1,0 +1,3 @@
+Only seven settings had the correct unrounded number of transcripts. Three reproduced the ideal grouping of inputs, all on Qwen3 4B when every input had its own class. None reproduced the entire truth table. For Qwen3 4B on fixed ternary routes at depth three, the final digit was right on 96.24\% of paths. Only 32 of the 64 sources had all 40 outputs correct.
+
+Qwen3 8B had the most exact width forecasts but lower terminal accuracy than Qwen3 4B. It always returned zero on the first query, which capped whole-tree accuracy at 50\% before any branch was explored. For Qwen3 4B the first answer was correct on all 64 sources. These outcomes concern the specific constrained prompt.

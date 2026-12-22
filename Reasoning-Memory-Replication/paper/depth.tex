@@ -1,0 +1,188 @@
+\section{How much memory does another step require?}\label{sec:depth}
+A model is shown six switches and will later be asked to report one of them. There are three choices at each of three steps. If the 27 routes all end at switch A or B, a two-bit message suffices. If the same routes collectively cover all six switches, six bits are necessary. Giving the routes different names changes nothing. Giving them different targets can change everything.
+
+\subsection{What a memory prediction must specify}
+Consider \(M\ge1\) independent binary locations indexed from zero. All \(2^M\) assignments \(x\) are possible. A deterministic encoder writes a fixed-length message once, before seeing a public action word. It loses access to the source. An unrestricted reader receives the message and the word. Its program, tables and temporary workspace are shared or uncharged. Depth \(d\) counts transitions after the first read, and branching \(b\ge1\) counts possible actions at each transition.
+
+Write \(B_d^\star\) for the minimum bits guaranteeing every requested answer, for every assignment. Some questions ask only for the last digit. Others ask for the output on \emph{any} prefix of length at most \(d\). The latter contract is equivalent to recovering the complete labeled tree of answers, called the transcript. A single deployment may follow just one path. The encoder must be ready for all of them.
+
+\begin{thm}[Fixed addresses]\label{thm:fixedreads}
+Let each permitted question select a fixed address. If \(r\) distinct addresses occur, the exact minimum is \(r\) bits. In particular, start at \(j=0\) and, for a public digit \(a\in\{0,\ldots,b-1\}\), update \(j\gets(bj+a)\bmod M\). Then for either contract,
+\begin{equation}\label{eq:radix}
+ B_d^\star=\min\{M,b^d\}.
+\end{equation}
+The same minimum holds for real answers with uniform error \(0\le\varepsilon<1/2\). At \(\varepsilon\ge1/2\) zero bits suffice.
+\end{thm}
+\begin{proof}
+Storing the selected bits suffices. The \(2^r\) restrictions all occur. Two different restrictions disagree on a requested bit, so a common message would require one number within \(\varepsilon\) of both zero and one. This is impossible below half. At half the constant \(1/2\) works. The radix update enumerates the residues of \(0,\ldots,b^d-1\), with the unary case giving only zero. Leading zeroes reproduce every shorter path's address at the last level.
+\end{proof}
+On the very same tree, constant answers cost zero bits and independent bits at all leaves cost \(b^d\) bits. Thus the shape alone cannot identify a minimum. Equation~\eqref{eq:radix} uses the additional assumption of the stated addressing rule.
+
+\startpage
+\section{When earlier answers choose later questions}\label{sec:adtree}
+Let \(I\) be the set of \(M\) locations, and let \(T(j,y,a)\in I\) be a public transition. A visit to \(j\) returns \(y=x_j\). The only input-dependent argument of the update besides the current address is the bit just read. Fix the root \(i\) and denote the complete transcript by \(t_d(x)\). Denote by \(R_d(x)\) the union of addresses visited at any level over all action words of length at most \(d\). Put \(r_d(x)=|R_d(x)|\). Repeated reads count once. The union can depend on \(x\).
+
+\begin{thm}[Adaptive transcript cost]\label{thm:adcost}
+The exact number of messages \(C_d\) and the least fixed width satisfy
+\begin{equation}\label{eq:adcost}
+ C_d=2^{-M}\sum_{x\in\{0,1\}^M}2^{r_d(x)},\qquad
+ B_d^\star=\left\lceil\log_2 C_d\right\rceil .
+\end{equation}
+The mean is over all possible inputs with equal counting weight. No distribution on user requests or learned model parameters enters the formula.
+\end{thm}
+\begin{proof}
+For a fixed \(x\), a second assignment \(z\) gives the same transcript precisely when it agrees with \(x\) on \(R_d(x)\). At the root both conditions require the same bit. Equal bits send each public action to the same child on both assignments. Induction in each subtree gives agreement on the union of their visited addresses. Conversely, agreement on that union and the root gives identical child transcripts. This also proves that a transcript determines its visited set.
+
+Each transcript class containing \(x\) therefore has \(2^{M-r_d(x)}\) assignments, with all unvisited bits free. Summing \(2^{r_d(x)}\) over that class gives exactly \(2^M\). Summing over classes proves the count. Distinct transcripts disagree on some public question, so they require distinct messages. An index into a shared list of transcripts attains the bound.
+\end{proof}
+
+\subsection{Two different averages}
+Under a uniform input, the probability of transcript \(t_d(x)\) is \(2^{-r_d(x)}\). Its Shannon entropy in bits is consequently the mean of \(r_d\). The fixed-width cost instead takes the logarithm of the mean of \(2^{r_d}\) before rounding. Jensen's inequality gives
+\[
+ \mathbb{E}r_d \ \le\ \log_2 C_d \ \le\ \max_x r_d(x)
+ \ \le\ \min\{M,1+b+\cdots+b^d\}.
+\]
+A small mean number of reads along one realized path is weaker still. When only final answers matter, unreported intermediate bits can vary within an answer class. Equation~\eqref{eq:adcost} then supplies an upper bound.
+
+\startpage
+\section{A recurrence for the next depth}\label{sec:growth}
+The mean in Equation~\eqref{eq:adcost} appears to require an enumeration of every source. We can instead work forward with partial assignments. Suppose \(u\) is one possible transcript at depth \(d\). Its known bits determine which addresses the next level will visit, even though the answers there may still be unknown. Write \(g(u)\) for the number of distinct new addresses on that level, excluding every address already read.
+
+\begin{prop}[Growth by one transition]\label{prop:depthgrowth}
+If \(\mathcal U_d\) is the set of possible depth-\(d\) transcripts, then
+\begin{equation}\label{eq:growth}
+ C_{d+1}=\sum_{u\in\mathcal U_d}2^{g(u)},\qquad
+ \log_2 C_{d+1}-\log_2 C_d=
+ \log_2\!\left(\frac{1}{C_d}\sum_{u\in\mathcal U_d}2^{g(u)}\right).
+\end{equation}
+\end{prop}
+\begin{proof}
+All inputs in the class of \(u\) follow the same edges through the next level. Each new bit is free within the class. Its \(2^{g(u)}\) possible joint assignments are distinguishable at that level, and all remaining source bits are invisible. Children of different transcripts remain distinct because truncation recovers the parent. Summation and division by \(C_d\) give the two identities.
+\end{proof}
+The average here weights old transcripts equally. Weighting them by their frequency among inputs would count large classes too often. A positive increase in \(C_d\) costs an extra bit only when the new count crosses a power-of-two capacity.
+
+\subsection{An explicit allocation example}
+Take \(M=6\), \(b=2\), \(T(j,y,a)=(2j+y+a)\bmod6\), with root zero. If the root is zero, the next reads are locations zero and one, exposing one new bit. If it is one, the next reads are locations one and two, exposing two. Thus \(C_1=2+4=6\).
+\begin{exhibit}{Growth with binary feedback. The middle columns count parent transcripts by the number of newly exposed bits.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Transition & \(g=0\)&\(g=1\)&\(g=2\)&\(g=3\)& New count & Total bits\\\midrule
+\(0\to1\)&0&1&1&0&\(2+4=6\)&3\\
+\(1\to2\)&0&0&3&3&\(12+24=36\)&6\\
+\(2\to3\)&27&7&2&0&\(27+14+8=49\)&6\\
+\bottomrule
+\end{tabular*}
+\note{The final column is total message width at the new depth. The third transition adds 13 transcripts without increasing the width.}
+\end{exhibit}
+The recurrence can still take exponential time. In the unary example in Section~\ref{sec:scoretransfer} it computes 65 transcripts at depth 63 on a million locations by following only the growing list of partial assignments.
+
+\startpage
+\section{When more steps stop costing memory}\label{sec:permanent}
+\subsection{A test for permanent saturation}
+The recurrence yields a stopping rule. Assume the same transitions and actions remain available at every level. With a fixed assignment \(x\), draw the graph whose edges go from each \(j\) to every \(T(j,x_j,a)\). The reached set consists of exactly the vertices accessible from the root within the depth limit.
+
+\begin{thm}[Saturation]\label{thm:permanent}
+If \(C_{d+1}=C_d\), then \(C_{d+n}=C_d\) for every \(n\ge0\). This equality holds from depth \(M-1\) at the latest. If every depth-\(d\) transcript exposes between \(\ell\) and \(h\) new locations at the next step, then
+\[
+ \ell \ \le\ B_{d+1}^\star-B_d^\star\ \le\ h.
+\]
+\end{thm}
+\begin{proof}
+Each term in Equation~\eqref{eq:growth} is at least one. Equality of counts forces every term to equal one, so every reached set is closed under all available actions. Further steps remain inside it. Conversely, a reachable vertex has a shortest path without repeated vertices, hence requires at most \(M-1\) edges. Finally,
+\(2^\ell C_d\le C_{d+1}\le 2^h C_d\).
+Taking logarithms and ceilings preserves each integer shift.
+\end{proof}
+
+\subsection{A width plateau can be temporary}
+Suppose one action advances past a one and stays at a zero. With at least four locations we get the following progression.
+\begin{exhibit}{One more transcript can either fill spare capacity or force an extra bit.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Depth & 0 & 1 & 2 & 3\\\midrule
+Transcripts & 2 & 3 & 4 & 5\\
+Minimum bits & 1 & 2 & 2 & 3\\
+Unused codewords & 0 & 1 & 0 & 3\\
+\bottomrule\end{tabular*}
+\end{exhibit}
+The second transition fills the spare codeword. Looking only at bytes or even whole bits at depths one and two would give false reassurance about depth three. A transcript count also needs a closed state description for this stopping rule. A controller with a hidden clock could read the first address twice and then open an entirely new address. A transformer can use position and the entire prefix. The theorem applies to the specified reader and cannot certify saturation for such a model simply from two equal empirical counts.
+
+\startpage
+\section{What a depth forecast can and cannot predict}\label{sec:scoretransfer}
+\subsection{The same depth can have very different costs}
+For \(b=1\) and \(T(j,y,0)=(j+y)\bmod M\), the reader advances while it sees ones and stays forever at its first zero. For \(d<M\) there are \(d+1\) possible positions of the first zero, plus the all-ones transcript. This gives \(C_d=d+2\) and \(B_d^\star=\lceil\log_2(d+2)\rceil\). At depth three the mean number of distinct locations is \(1+1/2+1/4+1/8=1.875\), yet five transcripts require three bits. If the final digit alone matters, just one bit suffices.
+
+\fig{depth-theory}{Predictions for a six-bit source. Each point counts every public prefix through that depth. Fixed ternary and folded ternary have identical tree shape. The latter uses only two addresses. The right panel counts transcripts before rounding.}{fig:depthatlas}
+
+\subsection{A sufficient test for probability scores}
+Let \(p(x,w)\in[0,1]\) be a model's probability of digit one on public word \(w\), following its own earlier choices. We compare it with the ideal reader's transcript and charge uniform error \(\tau\) on the scores.
+\begin{cor}[Transfer to a measured reader]\label{cor:measure}
+Suppose every pair of inputs with the same ideal transcript differs in score by at most \(2\tau\) on every word. Suppose every pair with distinct transcripts differs by more than \(2\tau\) on at least one word. Then \(C_d\) is also the exact number of codes for the scores.
+\end{cor}
+\begin{proof}
+The first condition permits coordinatewise midpoint decoding within each class. The second forces distinct codes across classes. Equivalently, the conflict graph is complete multipartite with the transcript classes as its parts.
+\end{proof}
+If every score is within \(\delta\) of its ideal bit, then scores for the same bit are within \(\delta\) of one another because they lie in \([0,1]\). Opposite bits give gaps at least \(1-2\delta\). Thus \(\delta\le2\tau<1-2\delta\) suffices. Failed conditions leave the actual width open. We solve the measured graph separately.
+
+\startpage
+\section{Connections to prior memory bounds}
+\subsection{Index lookup and access to the input}
+Delayed lookup is the classical indexing problem. Random access codes study how much information a sender must preserve so that a later reader can recover a selected bit. Wehner, Christandl and Doherty \cite{randomcode} use a more general framework allowing quantum states and probabilistic recovery. The zero-error deterministic count here follows from the number of distinguishable restrictions. A real-valued tolerance below half still requires every bit to be recovered correctly. A small error \emph{probability} is a different relaxation.
+
+The multiplexer in ordered binary decision diagrams makes the importance of reading order explicit \cite{obdd}. Seeing address bits first can render most of the data irrelevant. Bhattamishra et al.\ \cite{bhatt} use index lookup to separate the memory requirements of recurrent and attention-based architectures. A transformer that retains the source has access to information that a short message must already contain. Our measurement asks how small such a message could be if a new reader could be designed for a finite response table.
+
+\subsection{Decision trees and feedback}
+In the decision-tree literature, fixing the bits on a path defines a subcube of the input space \cite{subcubes}. In our setting the public actions label questions and the private bits determine answers. To treat the complete transcript as a single output, traverse every public branch in a fixed order and skip repeated probes of the same address. Each leaf of this auxiliary decision tree fixes exactly \(r_d(x)\) source bits. Its probability under uniform input is \(2^{-r_d(x)}\). Equation~\eqref{eq:adcost} is a leaf count in these coordinates.
+
+Pointer chasing asks how several rounds of interaction can be traded against communication when parties hold different private maps \cite{pointers}. Here the controller is public and the encoder sends exactly one message. We vary how many future requests this single message must support. Wang's depth--cache study \cite{wang} instead analyzes particular transformer resources and states a conjectured product lower bound. The transcript count leaves the implementation of the reader open, so it cannot settle that conjecture or imply the cache barriers studied by Haris and Onak \cite{haris}.
+
+\subsection{What this experiment adds}
+RULER \cite{rulerdepth} varies the difficulty of retrieval and multi-hop tracking. Here we keep the source short enough to enumerate it. This makes it possible to compute the optimum for the entire response table. The contribution is a testable prediction of that optimum from the addressing rule, a recurrence for its growth and a diagnostic for when score variation defeats the prediction. The counting argument builds on known indexing and partition ideas. We claim no general priority for those ideas.
+
+\startpage
+\input{accuracy}
+\startpage
+\input{scale}
+\startpage
+\section{A test on three larger checkpoints}\label{sec:branchtest}
+We fixed an ideal-reader forecast for each setting before examining any of the three checkpoint outputs. The dated design note, prediction table, runner and their digests are included in the archive. This internal record has no external registration. No parameters were estimated from the model responses.
+
+\subsection{Models and prompt}
+We used the authors' Q4\_K\_M releases of IBM Granite 3.3 2B Instruct, Qwen3 4B and Qwen3 8B \cite{branchmodels}. These checkpoints were absent from our earlier Shade Theory memory studies, which included smaller Qwen models. Pretraining exposure is unknown. The test concerns these quantized versions with the stated input format. We used the same completion prompt throughout, without a chat template or demonstrations. A sample prompt ends at the equals sign.
+
+\begin{center}
+\begin{minipage}{.97\linewidth}
+\small
+\begin{verbatim}
+Copy the value of each requested letter from the table.
+Answer each with 0 or 1.
+Table:
+A=1
+B=0
+C=1
+D=0
+E=0
+F=1
+Requests:
+A=
+\end{verbatim}
+\end{minipage}
+\end{center}
+\noindent The first two lines appear on one line in the actual prompt, separated by a space. We enumerated all 64 assignments. With logits \(z_0,z_1\), the score was \(p=1/(1+\exp(z_0-z_1))\). Digit one required \(p>1/2\). The model's chosen digit, a newline and the next requested key followed by an equals sign were appended to the existing prefix. The two-token restriction gives a conditional score that can differ substantially from a free response.
+
+\subsection{Who performs the reasoning?}
+An external controller computed each address. It knew the action and the most recent predicted digit. At root A it began with index zero. For fixed addressing it used \((bj+a)\bmod6\). For feedback it used \((bj+a+y)\bmod6\), where \(y\) is the model's previous answer. For folded addressing it used \((3j+a)\bmod2\). The model saw requested letters and its own earlier digits. We gave it no corrections. The benchmark measures retrieval under controlled branching. The controller supplies the algorithm and the model never has to construct a search tree.
+
+\startpage
+\section{Scoring an entire tree of possible requests}
+\subsection{Unit of analysis}
+We tested \(b\in\{1,2,3\}\) for fixed and feedback addressing, plus the folded control at \(b=3\). Depths one through three give 21 settings per checkpoint. Each also has one common root recorded separately. With \(b=3,d=3\), the encoder must support \(1+3+9+27=40\) questions. Several questions can produce identical letters and responses. We evaluated identical input prefixes once per source and checkpoint, then restored every public word when building the table.
+
+For each source, two independent traversals followed the same public actions. The ideal one used the true bit to select the next address. The measured one used the model's digit. Their addresses could diverge. Terminal accuracy compares the final outputs on corresponding public words, even after a divergence. Whole-tree accuracy counts sources with every output correct. A wrong intermediate digit can redirect later reads and still give a correct final digit by coincidence.
+
+\subsection{Prediction and baselines}
+The primary forecast is \(B_d^\star\) in Equation~\eqref{eq:adcost}, using the ideal addressing rule. For a measured binary table we count distinct rows and round their base-two logarithm up. The primary error is the mean absolute difference in bits over the 21 equally weighted positive-depth settings. The baselines retain \(\min(6,b^d)\) bits or always keep six. The first counts leaves and caps the count at the source size. It is exact for fixed addressing by construction. In the feedback and folded conditions it can miss both ways. We also compare terminal-only costs, unrounded counts and the actual partitions of the 64 inputs.
+
+\subsection{Scores and implementation checks}
+For scalar scores we use a separate graph at \(\tau=0.05\) and count the colors required for uniform reproduction. A within-class edge contradicts narrowness. A missing edge across ideal classes contradicts separation. We retain color labels and clique witnesses for each cell. A separate program enumerates the paths again from raw scores and checks the graph certificates. This check concerns recorded logits and arithmetic. Lean establishes the underlying mathematical criteria.
+
+The runner used CPU inference via \texttt{llama-cpp-python} 0.3.38 with shared key--value prefixes. For eight predetermined sources we also evaluated the root and the lexicographically first and last deepest letter strings by reading the full sequence afresh. We held earlier digits fixed for this check. All settings share prompts and many share computed responses. They are a finite census of this design. Treating the settings as independent statistical replicates would understate uncertainty about new tasks.
